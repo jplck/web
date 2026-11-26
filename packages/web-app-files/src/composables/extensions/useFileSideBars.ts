@@ -121,6 +121,9 @@ export const useSideBarPanels = (): SidebarPanelExtension<SpaceResource, Resourc
         title: () => $gettext('Details'),
         component: markRaw(FileDetailsMultiple),
         componentAttrs: () => ({
+          get tagsEnabled() {
+            return !isLocationTrashActive(router, 'files-trash-generic')
+          },
           get showSpaceCount() {
             return (
               !isLocationSpacesActive(router, 'files-spaces-generic') &&
