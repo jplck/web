@@ -6,20 +6,43 @@
     :details="details"
     :details-label="$gettext('Overview of the information about the selected files')"
   />
+  <bulk-tags v-if="showTags" :resources="selectedResources" />
 </template>
 <script setup lang="ts">
 import { computed, unref } from 'vue'
 import { storeToRefs } from 'pinia'
-import { SideBarMultipleSelection, formatFileSize, useResourcesStore } from '@opencloud-eu/web-pkg'
+import {
+  SideBarMultipleSelection,
+  formatFileSize,
+  useAuthStore,
+  useCapabilityStore,
+  useResourcesStore
+} from '@opencloud-eu/web-pkg'
 import { useGettext } from 'vue3-gettext'
 import { useViewIllustration } from '../../../composables/useViewIllustration'
+import BulkTags from './BulkTags.vue'
 
-const { showSpaceCount = false } = defineProps<{ showSpaceCount?: boolean }>()
+const { showSpaceCount = false, tagsEnabled = true } = defineProps<{
+  showSpaceCount?: boolean
+  tagsEnabled?: boolean
+}>()
 
 const { $gettext, $ngettext, current: currentLanguage } = useGettext()
 const resourcesStore = useResourcesStore()
 const { illustration } = useViewIllustration()
 const { selectedResources } = storeToRefs(resourcesStore)
+const authStore = useAuthStore()
+const capabilityStore = useCapabilityStore()
+const { publicLinkContextReady } = storeToRefs(authStore)
+
+const showTags = computed(
+  () =>
+    tagsEnabled &&
+    capabilityStore.filesTags &&
+    !authStore.isGuestContext &&
+    !unref(publicLinkContextReady) &&
+    unref(selectedResources).every((resource) => resource.type === 'file')
+)
 
 const hasSize = computed(() => {
   return unref(selectedResources).some((resource) => Object.hasOwn(resource, 'size'))

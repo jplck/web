@@ -7,7 +7,8 @@ import {
   shallowMount
 } from '@opencloud-eu/web-test-helpers'
 import { mock } from 'vitest-mock-extended'
-import { SideBarMultipleSelection } from '@opencloud-eu/web-pkg'
+import { SideBarMultipleSelection, useAuthStore, useCapabilityStore } from '@opencloud-eu/web-pkg'
+import BulkTags from '../../../../../src/components/SideBar/Details/BulkTags.vue'
 
 const folderA = {
   id: '1',
@@ -74,6 +75,25 @@ describe('Details Multiple Selection SideBar Item', () => {
     expect(items.find(({ term }) => term === 'Files').definition).toBe('1')
     expect(items.find(({ term }) => term === 'Folders').definition).toBe('1')
     expect(items.find(({ term }) => term === 'Size').definition).toBe('1 kB')
+  })
+
+  it('shows bulk tags only for eligible contexts and file-only selections', async () => {
+    const { wrapper } = createWrapper([fileA, fileB])
+    expect(wrapper.findComponent(BulkTags).exists()).toBe(false)
+    useCapabilityStore().capabilities.files.tags = true
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findComponent(BulkTags).exists()).toBe(true)
+    await wrapper.setProps({ tagsEnabled: false })
+    expect(wrapper.findComponent(BulkTags).exists()).toBe(false)
+    await wrapper.setProps({ tagsEnabled: true })
+    useAuthStore().publicLinkContextReady = true
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findComponent(BulkTags).exists()).toBe(false)
+
+    const mixed = createWrapper([fileA, folderA]).wrapper
+    useCapabilityStore().capabilities.files.tags = true
+    await mixed.vm.$nextTick()
+    expect(mixed.findComponent(BulkTags).exists()).toBe(false)
   })
 })
 
